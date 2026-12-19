@@ -11,30 +11,102 @@
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#071b14;color:#f5f5f5;font-family:Arial,sans-serif;padding:15px}
-.container{max-width:800px;margin:auto}
+body{
+ margin:0;background:#071b14;color:#f5f5f5;
+ font-family:Arial,sans-serif;padding:15px
+}
+.container{max-width:850px;margin:auto}
 h1{text-align:center;color:#f4cf65}
-.sub{text-align:center;color:#a9b9ae}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
-.stat{background:#123529;border:1px solid #28533e;padding:14px;border-radius:12px;text-align:center}
-.stat strong{display:block;font-size:25px;color:#f4cf65}
-.progress{height:9px;background:#233c30;border-radius:10px;overflow:hidden}
+.sub{text-align:center;color:#a9b9ae;font-size:13px}
+.stats{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:10px;margin:18px 0
+}
+.stat{
+ background:#123529;border:1px solid #28533e;
+ padding:14px;border-radius:12px;text-align:center
+}
+.stat strong{
+ display:block;font-size:25px;color:#f4cf65
+}
+.progress{
+ height:9px;background:#233c30;
+ border-radius:10px;overflow:hidden
+}
 #bar{height:100%;width:0;background:#e8c45a}
-input,button{font-size:15px;border:0;border-radius:8px;padding:12px}
-input{width:100%;background:#19392d;color:white;margin:15px 0}
-button{background:#e3bd54;color:#172218;font-weight:bold;cursor:pointer}
-.controls{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-.card{background:#f9f8f2;color:#111;border-radius:10px;min-height:72px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-weight:bold;position:relative;border:2px solid transparent}
-.card.red{color:#d52b38}
-.card.played{opacity:.25;background:#82918a;text-decoration:line-through}
-.card span{font-size:23px}
-.card small{font-size:11px}
-.section{background:#123529;padding:14px;border-radius:12px;margin:16px 0}
-#video{width:100%;max-height:220px;background:#000;border-radius:10px}
-#status{color:#f4cf65;font-size:13px;overflow-wrap:anywhere}
+input,button,select{
+ font-size:14px;border:0;border-radius:8px;padding:12px
+}
+input{
+ width:100%;background:#19392d;color:white;margin:15px 0
+}
+button{
+ background:#e3bd54;color:#172218;
+ font-weight:bold;cursor:pointer
+}
 button:disabled{opacity:.5}
-@media(min-width:600px){.cards{grid-template-columns:repeat(6,1fr)}}
+.controls{
+ display:flex;flex-wrap:wrap;gap:8px;margin:15px 0
+}
+select{background:#19392d;color:white}
+.group{
+ background:#123529;border:1px solid #28533e;
+ border-radius:12px;padding:12px;margin:12px 0
+}
+.group-title{
+ display:flex;justify-content:space-between;
+ align-items:center;margin-bottom:10px;
+ font-weight:bold;color:#f4cf65
+}
+.cards{
+ display:grid;grid-template-columns:repeat(4,1fr);gap:9px
+}
+.card{
+ background:#f9f8f2;color:#111;border-radius:10px;
+ min-height:75px;display:flex;flex-direction:column;
+ justify-content:center;align-items:center;
+ font-weight:bold;position:relative;
+ border:2px solid transparent;padding:5px
+}
+.card.red{color:#d52b38}
+.card.black{color:#111}
+.card.played{
+ opacity:.3;background:#82918a;
+ text-decoration:line-through;border-color:#e8c45a
+}
+.card span{font-size:23px}
+.card small{font-size:10px;text-align:center}
+.card.played:after{
+ content:"PLAYED";font-size:9px;color:white;
+ font-weight:bold;text-decoration:none
+}
+.section{
+ background:#123529;padding:14px;
+ border-radius:12px;margin:16px 0
+}
+#video{
+ width:100%;max-height:220px;
+ background:#000;border-radius:10px
+}
+#status{
+ color:#f4cf65;font-size:13px;overflow-wrap:anywhere;
+ line-height:1.5
+}
+.stats-row{
+ display:flex;justify-content:space-between;
+ border-bottom:1px solid #28533e;
+ padding:7px 0;font-size:13px
+}
+.rules{
+ display:grid;grid-template-columns:repeat(2,1fr);gap:8px
+}
+.rules div{
+ background:#19392d;padding:10px;
+ border-radius:8px;font-size:12px
+}
+@media(min-width:600px){
+ .cards{grid-template-columns:repeat(4,1fr)}
+}
 </style>
 </head>
 
@@ -45,9 +117,15 @@ button:disabled{opacity:.5}
 <p class="sub">52 Card Tracker & Offline OCR Assistant</p>
 
 <div class="stats">
- <div class="stat">Remaining<strong id="remaining">52</strong></div>
- <div class="stat">Played<strong id="played">0</strong></div>
- <div class="stat">Progress<strong id="percent">0%</strong></div>
+ <div class="stat">
+  Remaining<strong id="remaining">52</strong>
+ </div>
+ <div class="stat">
+  Played<strong id="played">0</strong>
+ </div>
+ <div class="stat">
+  Progress<strong id="percent">0%</strong>
+ </div>
 </div>
 
 <div class="progress"><div id="bar"></div></div>
@@ -60,8 +138,21 @@ button:disabled{opacity:.5}
  <button onclick="resetCards()">Reset</button>
 </div>
 
-<input id="search" placeholder="Search card e.g. A, 7, -4..." oninput="render()">
-<div id="cards" class="cards"></div>
+<div class="controls">
+ <select id="filterSuit" onchange="render()">
+  <option value="all">All suits</option>
+  <option value="red">Red suits</option>
+  <option value="black">Black suits</option>
+  <option value="special">Special cards</option>
+  <option value="normal">Normal cards</option>
+ </select>
+</div>
+
+<input id="search"
+ placeholder="Search card e.g. K, A, 7, -4..."
+ oninput="render()">
+
+<div id="cards"></div>
 
 <div class="section">
  <h3>📊 Rank Statistics</h3>
@@ -69,18 +160,38 @@ button:disabled{opacity:.5}
 </div>
 
 <div class="section">
+ <h3>🃏 Jackaroo Card Rules</h3>
+ <div class="rules">
+  <div>♠ ♣ Black J — SWAP</div>
+  <div>♥ ♦ Red J — 11 normal</div>
+  <div>♥ ♦ Red Q — DISCARD</div>
+  <div>♠ ♣ Black Q — 12 normal</div>
+  <div>10 — DISCARD</div>
+  <div>4 — BACKWARD (-4)</div>
+  <div>A — ACE</div>
+  <div>K — KING</div>
+ </div>
+</div>
+
+<div class="section">
  <h3>📷 Screen Capture & OCR</h3>
  <p id="status">Checking local OCR library...</p>
- <button onclick="startCapture()">Start screen sharing</button>
- <button onclick="stopCapture()">Stop sharing</button>
- <button id="scanButton" onclick="scanCard()">Scan current frame</button>
+
+ <div class="controls">
+  <button onclick="startCapture()">Start screen sharing</button>
+  <button onclick="stopCapture()">Stop sharing</button>
+  <button id="scanButton" onclick="scanCard()">Scan current frame</button>
+ </div>
+
  <video id="video" autoplay playsinline muted></video>
  <canvas id="canvas" hidden></canvas>
 </div>
 
 <div class="section">
  <h3>🎯 Jackaroo Strategy</h3>
- <p id="strategy">Track played cards to help understand which ranks remain.</p>
+ <p id="strategy">
+ Track played cards to understand which ranks remain.
+ </p>
 </div>
 
 </div>
@@ -88,13 +199,84 @@ button:disabled{opacity:.5}
 <script>
 "use strict";
 
-const ranks=["A","2","3","4","-4","5","6","7","8","9","10","11","12"];
-const suits=["♥","♦","♠","♣"];
+/* =================================
+   JACKAROO DECK CONFIGURATION
+================================= */
+
+// Exactly 13 physical ranks.
+// Four suits for each rank = 52 cards.
+
+const ranks=[
+ "K","A","2","3","4","5","6",
+ "7","8","9","10","J","Q"
+];
+
+const suits=["♠","♥","♦","♣"];
+
+/* Card functions */
+
+function getCardInfo(rank,suit){
+
+ const red=suit==="♥"||suit==="♦";
+
+ if(rank==="4")
+  return {label:"-4",type:"BACKWARD"};
+
+ if(rank==="10")
+  return {label:"10",type:"DISCARD"};
+
+ // Black Jack = Swap
+ if(rank==="J"&&!red)
+  return {label:"J",type:"SWAP"};
+
+ // Red Jack = 11 normal
+ if(rank==="J"&&red)
+  return {label:"J",type:"11 NORMAL"};
+
+ // Red Queen = Discard
+ if(rank==="Q"&&red)
+  return {label:"Q",type:"DISCARD"};
+
+ // Black Queen = 12 normal
+ if(rank==="Q"&&!red)
+  return {label:"Q",type:"12 NORMAL"};
+
+ if(rank==="K")
+  return {label:"K",type:"KING"};
+
+ return {label:rank,type:"NORMAL"};
+}
+
+/* Build grouped deck:
+   K♠ K♥ K♦ K♣
+   A♠ A♥ A♦ A♣
+   2♠ 2♥ 2♦ 2♣ ...
+*/
+
 const cards=[];
 
-ranks.forEach(rank=>suits.forEach(suit=>{
- cards.push({id:rank+suit,rank,suit,played:false});
-}));
+ranks.forEach(rank=>{
+ suits.forEach(suit=>{
+
+  const info=getCardInfo(rank,suit);
+
+  cards.push({
+   id:rank+"_"+suit,
+   rank,
+   suit,
+   label:info.label,
+   type:info.type,
+   played:false
+  });
+
+ });
+});
+
+console.assert(cards.length===52,"Deck must contain 52 cards");
+
+/* =================================
+   APP STATE
+================================= */
 
 let history=[];
 let filter="all";
@@ -103,234 +285,561 @@ let worker=null;
 let loadingWorker=null;
 let scanning=false;
 
-const STORAGE_KEY="jackaroo_cards_v2";
+const STORAGE_KEY="jackaroo_cards_v3";
+
+/* =================================
+   STORAGE
+================================= */
 
 function save(){
- localStorage.setItem(STORAGE_KEY,JSON.stringify(cards));
+ localStorage.setItem(
+  STORAGE_KEY,
+  JSON.stringify(cards)
+ );
 }
 
 function load(){
+
  try{
- const old=JSON.parse(localStorage.getItem(STORAGE_KEY));
- if(Array.isArray(old)){
- cards.forEach(c=>{
- const found=old.find(x=>x.id===c.id);
- if(found)c.played=!!found.played;
- });
- }
+
+  const old=JSON.parse(
+   localStorage.getItem(STORAGE_KEY)
+  );
+
+  if(Array.isArray(old)){
+
+   cards.forEach(c=>{
+
+    const found=old.find(x=>x.id===c.id);
+
+    if(found)c.played=!!found.played;
+
+   });
+
+  }
+
  }catch(e){
- console.error("Storage error",e);
+  console.error("Storage error",e);
  }
+
 }
+
+/* =================================
+   CARD FILTERING
+================================= */
 
 function setFilter(value){
  filter=value;
  render();
 }
 
+function isRed(c){
+ return c.suit==="♥"||c.suit==="♦";
+}
+
+function isSpecial(c){
+ return [
+  "BACKWARD","DISCARD","SWAP"
+ ].includes(c.type);
+}
+
+/* =================================
+   MARK CARD
+================================= */
+
 function toggle(id){
+
  const c=cards.find(x=>x.id===id);
+
  if(!c)return;
 
- history.push({id,played:c.played});
- c.played=!c.played;
+ // Prevent counting the same physical card twice.
+ if(c.played){
+
+  alert("This card is already marked as played.");
+  return;
+
+ }
+
+ history.push({
+  id:id,
+  played:false
+ });
+
+ c.played=true;
 
  save();
  render();
 }
 
+/* =================================
+   UNDO
+================================= */
+
 function undo(){
+
  const h=history.pop();
+
  if(!h)return;
 
  const c=cards.find(x=>x.id===h.id);
+
  if(c)c.played=h.played;
 
  save();
  render();
 }
 
+/* =================================
+   RESET
+================================= */
+
 function resetCards(){
- if(!confirm("Reset all cards?"))return;
+
+ if(!confirm("Reset all 52 cards?"))return;
 
  cards.forEach(c=>c.played=false);
+
  history=[];
+
  save();
  render();
 }
 
+/* =================================
+   RENDER DECK
+================================= */
+
 function render(){
+
  const done=cards.filter(c=>c.played).length;
- const percent=Math.round(done/cards.length*100);
 
- document.getElementById("remaining").textContent=cards.length-done;
+ const percent=Math.round(
+  done/cards.length*100
+ );
+
+ document.getElementById("remaining").textContent=
+  cards.length-done;
+
  document.getElementById("played").textContent=done;
- document.getElementById("percent").textContent=percent+"%";
- document.getElementById("bar").style.width=percent+"%";
 
- const query=document.getElementById("search").value.toLowerCase();
+ document.getElementById("percent").textContent=
+  percent+"%";
+
+ document.getElementById("bar").style.width=
+  percent+"%";
+
+ const query=document.getElementById("search")
+  .value.toLowerCase().trim();
+
+ const suitFilter=document.getElementById("filterSuit").value;
+
  const area=document.getElementById("cards");
+
  area.innerHTML="";
 
- cards.filter(c=>{
- if(filter==="played"&&!c.played)return false;
- if(filter==="remaining"&&c.played)return false;
- return (c.rank+c.suit).toLowerCase().includes(query);
- }).forEach(c=>{
- const el=document.createElement("button");
- el.className="card "+("♥♦".includes(c.suit)?"red ":"")+(c.played?"played":"");
- el.innerHTML="<span>"+c.rank+c.suit+"</span><small>"+(c.played?"PLAYED":"REMAINING")+"</small>";
- el.onclick=()=>toggle(c.id);
- area.appendChild(el);
+ // Render in grouped rank sequence.
+ ranks.forEach(rank=>{
+
+  const groupCards=cards.filter(c=>c.rank===rank);
+
+  const visible=groupCards.filter(c=>{
+
+   if(filter==="played"&&!c.played)return false;
+   if(filter==="remaining"&&c.played)return false;
+
+   const red=isRed(c);
+
+   if(suitFilter==="red"&&!red)return false;
+   if(suitFilter==="black"&&red)return false;
+
+   if(suitFilter==="special"&&!isSpecial(c))return false;
+   if(suitFilter==="normal"&&isSpecial(c))return false;
+
+   const searchable=(
+    c.rank+" "+c.label+" "+c.suit+" "+c.type
+   ).toLowerCase();
+
+   return searchable.includes(query);
+
+  });
+
+  if(visible.length===0)return;
+
+  const used=groupCards.filter(c=>c.played).length;
+
+  const group=document.createElement("div");
+  group.className="group";
+
+  const heading=document.createElement("div");
+  heading.className="group-title";
+
+  heading.innerHTML=`
+   <span>${rank==="4"?"-4":rank} GROUP</span>
+   <span>${4-used}/4 remaining</span>
+  `;
+
+  const grid=document.createElement("div");
+  grid.className="cards";
+
+  visible.forEach(c=>{
+
+   const el=document.createElement("button");
+
+   el.className=
+    "card "+
+    (isRed(c)?"red ":"black ")+
+    (c.played?"played":"");
+
+   el.innerHTML=`
+    <span>${c.label}${c.suit}</span>
+    <small>${c.type}</small>
+    <small>${c.played?"PLAYED":"REMAINING"}</small>
+   `;
+
+   if(!c.played){
+    el.onclick=()=>toggle(c.id);
+   }else{
+    el.disabled=true;
+   }
+
+   grid.appendChild(el);
+
+  });
+
+  group.appendChild(heading);
+  group.appendChild(grid);
+
+  area.appendChild(group);
+
  });
 
- document.getElementById("rankStats").innerHTML=ranks.map(r=>{
- const total=cards.filter(c=>c.rank===r&&!c.played).length;
- return `<div style="margin:7px 0">${r}: ${total} / 4 remaining</div>`;
- }).join("");
+ updateStatistics();
+ updateStrategy();
 
- const remaining=cards.filter(c=>!c.played);
- const seven=remaining.filter(c=>c.rank==="7").length;
- const four=remaining.filter(c=>c.rank==="-4").length;
-
- document.getElementById("strategy").textContent=
- `Remaining special cards: 7 = ${seven}, -4 = ${four}. Use this count with your game rules to plan your next moves.`;
 }
 
-async function startCapture(){
- try{
- if(!navigator.mediaDevices?.getDisplayMedia){
- throw new Error("Screen sharing is not supported in this browser.");
- }
+/* =================================
+   RANK STATISTICS
+================================= */
 
- stream=await navigator.mediaDevices.getDisplayMedia({
- video:true,
- audio:false
+function updateStatistics(){
+
+ const area=document.getElementById("rankStats");
+
+ area.innerHTML="";
+
+ ranks.forEach(rank=>{
+
+  const group=cards.filter(c=>c.rank===rank);
+
+  const remaining=group.filter(c=>!c.played).length;
+
+  const row=document.createElement("div");
+
+  row.className="stats-row";
+
+  row.innerHTML=`
+   <span>${rank==="4"?"-4":rank} cards</span>
+   <strong>${remaining} / 4 remaining</strong>
+  `;
+
+  area.appendChild(row);
+
  });
 
- const video=document.getElementById("video");
- video.srcObject=stream;
- await video.play();
+}
 
- document.getElementById("status").textContent="Screen sharing active";
+/* =================================
+   STRATEGY
+================================= */
 
- stream.getVideoTracks()[0].onended=stopCapture;
+function updateStrategy(){
+
+ const remaining=cards.filter(c=>!c.played);
+
+ const seven=remaining.filter(c=>c.rank==="7").length;
+
+ const backward=remaining.filter(c=>c.rank==="4").length;
+
+ const swap=remaining.filter(c=>
+  c.rank==="J"&&!isRed(c)
+ ).length;
+
+ const discard=remaining.filter(c=>
+  c.type==="DISCARD"
+ ).length;
+
+ document.getElementById("strategy").textContent=
+  `Remaining cards: 7 = ${seven}, -4 = ${backward}, `+
+  `Black J swaps = ${swap}, discard cards = ${discard}. `+
+  `Use these counts to plan your moves.`;
+
+}
+
+/* =================================
+   SCREEN CAPTURE
+================================= */
+
+async function startCapture(){
+
+ try{
+
+  if(!navigator.mediaDevices?.getDisplayMedia){
+
+   throw new Error(
+    "Screen sharing is not supported in this browser."
+   );
+
+  }
+
+  stream=await navigator.mediaDevices.getDisplayMedia({
+   video:true,
+   audio:false
+  });
+
+  const video=document.getElementById("video");
+
+  video.srcObject=stream;
+
+  await video.play();
+
+  document.getElementById("status").textContent=
+   "Screen sharing active. You can scan a frame.";
+
+  stream.getVideoTracks()[0].onended=stopCapture;
 
  }catch(e){
- document.getElementById("status").textContent=
- "Screen capture unavailable: "+e.message;
+
+  document.getElementById("status").textContent=
+   "Screen capture unavailable: "+e.message;
+
  }
+
 }
 
 function stopCapture(){
- if(stream)stream.getTracks().forEach(t=>t.stop());
+
+ if(stream){
+  stream.getTracks().forEach(t=>t.stop());
+ }
 
  stream=null;
+
  document.getElementById("video").srcObject=null;
- document.getElementById("status").textContent="Screen sharing stopped";
+
+ document.getElementById("status").textContent=
+  "Screen sharing stopped.";
+
 }
 
+/* =================================
+   LOCAL TESSERACT OCR
+================================= */
+
 async function getOCRWorker(){
+
  if(worker)return worker;
+
  if(loadingWorker)return loadingWorker;
 
  loadingWorker=(async()=>{
- if(typeof Tesseract==="undefined"){
- throw new Error("Local Tesseract library not loaded.");
- }
 
- const newWorker=await Tesseract.createWorker("eng",1,{
- workerPath:"./libs/tesseract/worker.min.js",
- langPath:"./libs/tessdata",
- corePath:"./libs/tesseract-core",
- workerBlobURL:false
- });
+  if(typeof Tesseract==="undefined"){
 
- worker=newWorker;
- return worker;
+   throw new Error(
+    "Local Tesseract library not loaded."
+   );
+
+  }
+
+  const newWorker=await Tesseract.createWorker(
+   "eng",
+   1,
+   {
+    workerPath:"./libs/tesseract/worker.min.js",
+    langPath:"./libs/tessdata",
+    corePath:"./libs/tesseract-core",
+    workerBlobURL:false
+   }
+  );
+
+  worker=newWorker;
+
+  return worker;
+
  })();
 
  try{
- return await loadingWorker;
+  return await loadingWorker;
  }finally{
- loadingWorker=null;
+  loadingWorker=null;
  }
+
+}
+
+/* =================================
+   OCR CARD IDENTIFICATION
+================================= */
+
+function detectRank(text){
+
+ const cleaned=text
+  .toUpperCase()
+  .replace(/[|]/g,"I")
+  .replace(/\s+/g," ")
+  .trim();
+
+ // Detect the special backwards card.
+ if(/(^|[^A-Z0-9])(-4|4)([^A-Z0-9]|$)/.test(cleaned)){
+  return "4";
+ }
+
+ // Prefer longer numeric values first.
+ const tokens=[
+  "10","K","A","2","3","5","6","7","8","9","J","Q"
+ ];
+
+ for(const token of tokens){
+
+  const escaped=token.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+
+  const regex=new RegExp(
+   "(^|[^A-Z0-9])"+escaped+"([^A-Z0-9]|$)"
+  );
+
+  if(regex.test(cleaned))return token;
+
+ }
+
+ return null;
+
 }
 
 async function scanCard(){
+
  if(scanning)return;
 
  const video=document.getElementById("video");
 
  if(!video.videoWidth){
- alert("Start screen sharing first.");
- return;
+
+  alert("Start screen sharing first.");
+
+  return;
+
  }
 
  scanning=true;
+
  const scanButton=document.getElementById("scanButton");
+
  scanButton.disabled=true;
 
  try{
- document.getElementById("status").textContent="Loading local OCR engine...";
 
- const ocr=await getOCRWorker();
+  document.getElementById("status").textContent=
+   "Loading local OCR engine...";
 
- const canvas=document.getElementById("canvas");
- canvas.width=video.videoWidth;
- canvas.height=video.videoHeight;
+  const ocr=await getOCRWorker();
 
- const ctx=canvas.getContext("2d");
- ctx.drawImage(video,0,0);
+  const canvas=document.getElementById("canvas");
 
- document.getElementById("status").textContent="Recognizing card...";
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
 
- const result=await ocr.recognize(canvas);
- const text=result.data.text.toUpperCase().trim();
+  const ctx=canvas.getContext("2d");
 
- document.getElementById("status").textContent="OCR result: "+text;
+  ctx.drawImage(video,0,0);
 
- const found=ranks.find(r=>{
- const escaped=r.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
- return new RegExp("(^|\\s|\\n)"+escaped+"($|\\s|\\n)").test(text);
- });
+  document.getElementById("status").textContent=
+   "Recognizing card...";
 
- if(found){
- const available=cards.find(c=>c.rank===found&&!c.played);
+  const result=await ocr.recognize(canvas);
 
- if(available){
- if(confirm("OCR detected "+found+". Mark one "+found+" as played?")){
- toggle(available.id);
- document.getElementById("status").textContent=
- "One "+found+" marked as played. Please verify the result.";
- }else{
- document.getElementById("status").textContent="Card not marked.";
- }
- }else{
- document.getElementById("status").textContent=
- "No remaining "+found+" cards.";
- }
- }else{
- document.getElementById("status").textContent=
- "Could not confidently identify a card. Mark it manually.";
- }
+  const text=result.data.text.toUpperCase().trim();
+
+  document.getElementById("status").textContent=
+   "OCR result: "+(text||"No text detected");
+
+  const found=detectRank(text);
+
+  if(found){
+
+   const available=cards.find(c=>
+    c.rank===found&&!c.played
+   );
+
+   if(available){
+
+    const label=available.label+available.suit;
+
+    if(confirm(
+     "OCR detected "+found+
+     ". Mark one "+label+" as played?"
+    )){
+
+     toggle(available.id);
+
+     document.getElementById("status").textContent=
+      "One "+label+" marked. Please verify.";
+
+    }else{
+
+     document.getElementById("status").textContent=
+      "Card not marked.";
+
+    }
+
+   }else{
+
+    document.getElementById("status").textContent=
+     "All four "+found+" cards are already marked.";
+
+   }
+
+  }else{
+
+   document.getElementById("status").textContent=
+    "Could not confidently identify a card. Mark manually.";
+
+  }
 
  }catch(e){
- document.getElementById("status").textContent="OCR error: "+e.message;
- console.error(e);
+
+  document.getElementById("status").textContent=
+   "OCR error: "+e.message;
+
+  console.error(e);
+
  }finally{
- scanning=false;
- scanButton.disabled=false;
+
+  scanning=false;
+  scanButton.disabled=false;
+
  }
+
 }
 
+/* =================================
+   SERVICE WORKER
+================================= */
+
 if("serviceWorker" in navigator){
+
  window.addEventListener("load",()=>{
- navigator.serviceWorker.register("./sw.js")
- .then(()=>console.log("Service worker registered"))
- .catch(e=>console.error("Service worker error",e));
+
+  navigator.serviceWorker.register("./sw.js")
+   .then(()=>console.log("Service worker registered"))
+   .catch(e=>console.error("Service worker error",e));
+
  });
+
 }
+
+/* =================================
+   INITIALIZE
+================================= */
 
 load();
 render();
@@ -339,6 +848,7 @@ document.getElementById("status").textContent=
  typeof Tesseract==="undefined"
  ? "Local OCR library not loaded. Check library paths."
  : "Local OCR library loaded. Start screen sharing to scan.";
+
 </script>
 
 </body>
