@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#09251c">
 <title>Jackaroo Pro</title>
 
@@ -11,10 +11,7 @@
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#071b14;color:#f5f5f5;
- font-family:Arial,sans-serif;padding:15px
-}
+body{margin:0;background:#071b14;color:#f5f5f5;font-family:Arial,sans-serif;padding:15px}
 .container{max-width:800px;margin:auto}
 h1{text-align:center;color:#f4cf65}
 .sub{text-align:center;color:#a9b9ae}
@@ -28,19 +25,15 @@ input{width:100%;background:#19392d;color:white;margin:15px 0}
 button{background:#e3bd54;color:#172218;font-weight:bold;cursor:pointer}
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-.card{
- background:#f9f8f2;color:#111;border-radius:10px;
- min-height:72px;display:flex;flex-direction:column;
- justify-content:center;align-items:center;
- font-weight:bold;position:relative;border:2px solid transparent;
-}
+.card{background:#f9f8f2;color:#111;border-radius:10px;min-height:72px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-weight:bold;position:relative;border:2px solid transparent}
 .card.red{color:#d52b38}
 .card.played{opacity:.25;background:#82918a;text-decoration:line-through}
 .card span{font-size:23px}
 .card small{font-size:11px}
 .section{background:#123529;padding:14px;border-radius:12px;margin:16px 0}
 #video{width:100%;max-height:220px;background:#000;border-radius:10px}
-#status{color:#f4cf65;font-size:13px}
+#status{color:#f4cf65;font-size:13px;overflow-wrap:anywhere}
+button:disabled{opacity:.5}
 @media(min-width:600px){.cards{grid-template-columns:repeat(6,1fr)}}
 </style>
 </head>
@@ -60,15 +53,14 @@ button{background:#e3bd54;color:#172218;font-weight:bold;cursor:pointer}
 <div class="progress"><div id="bar"></div></div>
 
 <div class="controls">
- <button onclick="filter='all';render()">All</button>
- <button onclick="filter='remaining';render()">Remaining</button>
- <button onclick="filter='played';render()">Played</button>
+ <button onclick="setFilter('all')">All</button>
+ <button onclick="setFilter('remaining')">Remaining</button>
+ <button onclick="setFilter('played')">Played</button>
  <button onclick="undo()">↶ Undo</button>
  <button onclick="resetCards()">Reset</button>
 </div>
 
 <input id="search" placeholder="Search card e.g. A, 7, -4..." oninput="render()">
-
 <div id="cards" class="cards"></div>
 
 <div class="section">
@@ -78,10 +70,10 @@ button{background:#e3bd54;color:#172218;font-weight:bold;cursor:pointer}
 
 <div class="section">
  <h3>📷 Screen Capture & OCR</h3>
- <p id="status">OCR not started</p>
+ <p id="status">Checking local OCR library...</p>
  <button onclick="startCapture()">Start screen sharing</button>
  <button onclick="stopCapture()">Stop sharing</button>
- <button onclick="scanCard()">Scan current frame</button>
+ <button id="scanButton" onclick="scanCard()">Scan current frame</button>
  <video id="video" autoplay playsinline muted></video>
  <canvas id="canvas" hidden></canvas>
 </div>
@@ -94,55 +86,87 @@ button{background:#e3bd54;color:#172218;font-weight:bold;cursor:pointer}
 </div>
 
 <script>
+"use strict";
+
 const ranks=["A","2","3","4","-4","5","6","7","8","9","10","11","12"];
 const suits=["♥","♦","♠","♣"];
 const cards=[];
-ranks.forEach(r=>suits.forEach(s=>{
- cards.push({id:r+s,rank:r,suit:s,played:false});
+
+ranks.forEach(rank=>suits.forEach(suit=>{
+ cards.push({id:rank+suit,rank,suit,played:false});
 }));
 
 let history=[];
 let filter="all";
 let stream=null;
 let worker=null;
+let loadingWorker=null;
+let scanning=false;
+
+const STORAGE_KEY="jackaroo_cards_v2";
 
 function save(){
- localStorage.setItem("jackaroo_cards_v1",JSON.stringify(cards));
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(cards));
 }
+
 function load(){
  try{
- const old=JSON.parse(localStorage.getItem("jackaroo_cards_v1"));
- if(Array.isArray(old)) cards.forEach(c=>{
+ const old=JSON.parse(localStorage.getItem(STORAGE_KEY));
+ if(Array.isArray(old)){
+ cards.forEach(c=>{
  const found=old.find(x=>x.id===c.id);
  if(found)c.played=!!found.played;
  });
- }catch(e){}
+ }
+ }catch(e){
+ console.error("Storage error",e);
+ }
 }
+
+function setFilter(value){
+ filter=value;
+ render();
+}
+
 function toggle(id){
  const c=cards.find(x=>x.id===id);
  if(!c)return;
+
  history.push({id,played:c.played});
  c.played=!c.played;
- save();render();
+
+ save();
+ render();
 }
+
 function undo(){
  const h=history.pop();
  if(!h)return;
+
  const c=cards.find(x=>x.id===h.id);
  if(c)c.played=h.played;
- save();render();
+
+ save();
+ render();
 }
+
 function resetCards(){
  if(!confirm("Reset all cards?"))return;
+
  cards.forEach(c=>c.played=false);
- history=[];save();render();
+ history=[];
+ save();
+ render();
 }
+
 function render(){
  const done=cards.filter(c=>c.played).length;
- document.getElementById("remaining").textContent=52-done;
+ const percent=Math.round(done/cards.length*100);
+
+ document.getElementById("remaining").textContent=cards.length-done;
  document.getElementById("played").textContent=done;
- document.getElementById("percent").textContent=Math.round(done/52*100)+"%";
- document.getElementById("bar").style.width=(done/52*100)+"%";
+ document.getElementById("percent").textContent=percent+"%";
+ document.getElementById("bar").style.width=percent+"%";
 
  const query=document.getElementById("search").value.toLowerCase();
  const area=document.getElementById("cards");
@@ -168,75 +192,154 @@ function render(){
  const remaining=cards.filter(c=>!c.played);
  const seven=remaining.filter(c=>c.rank==="7").length;
  const four=remaining.filter(c=>c.rank==="-4").length;
+
  document.getElementById("strategy").textContent=
  `Remaining special cards: 7 = ${seven}, -4 = ${four}. Use this count with your game rules to plan your next moves.`;
 }
 
 async function startCapture(){
  try{
- stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+ if(!navigator.mediaDevices?.getDisplayMedia){
+ throw new Error("Screen sharing is not supported in this browser.");
+ }
+
+ stream=await navigator.mediaDevices.getDisplayMedia({
+ video:true,
+ audio:false
+ });
+
  const video=document.getElementById("video");
  video.srcObject=stream;
+ await video.play();
+
  document.getElementById("status").textContent="Screen sharing active";
+
  stream.getVideoTracks()[0].onended=stopCapture;
+
  }catch(e){
- document.getElementById("status").textContent="Screen capture unavailable: "+e.message;
+ document.getElementById("status").textContent=
+ "Screen capture unavailable: "+e.message;
  }
 }
+
 function stopCapture(){
  if(stream)stream.getTracks().forEach(t=>t.stop());
+
  stream=null;
  document.getElementById("video").srcObject=null;
  document.getElementById("status").textContent="Screen sharing stopped";
 }
 
-async function scanCard(){
- const video=document.getElementById("video");
- if(!video.videoWidth){
- alert("Start screen sharing first.");
- return;
+async function getOCRWorker(){
+ if(worker)return worker;
+ if(loadingWorker)return loadingWorker;
+
+ loadingWorker=(async()=>{
+ if(typeof Tesseract==="undefined"){
+ throw new Error("Local Tesseract library not loaded.");
  }
- try{
- if(!worker){
- document.getElementById("status").textContent="Loading offline OCR...";
- worker=await Tesseract.createWorker("eng",1,{
+
+ const newWorker=await Tesseract.createWorker("eng",1,{
  workerPath:"./libs/tesseract/worker.min.js",
  langPath:"./libs/tessdata",
  corePath:"./libs/tesseract-core",
  workerBlobURL:false
  });
+
+ worker=newWorker;
+ return worker;
+ })();
+
+ try{
+ return await loadingWorker;
+ }finally{
+ loadingWorker=null;
  }
+}
+
+async function scanCard(){
+ if(scanning)return;
+
+ const video=document.getElementById("video");
+
+ if(!video.videoWidth){
+ alert("Start screen sharing first.");
+ return;
+ }
+
+ scanning=true;
+ const scanButton=document.getElementById("scanButton");
+ scanButton.disabled=true;
+
+ try{
+ document.getElementById("status").textContent="Loading local OCR engine...";
+
+ const ocr=await getOCRWorker();
+
  const canvas=document.getElementById("canvas");
  canvas.width=video.videoWidth;
  canvas.height=video.videoHeight;
+
  const ctx=canvas.getContext("2d");
  ctx.drawImage(video,0,0);
- const result=await worker.recognize(canvas);
+
+ document.getElementById("status").textContent="Recognizing card...";
+
+ const result=await ocr.recognize(canvas);
  const text=result.data.text.toUpperCase().trim();
+
  document.getElementById("status").textContent="OCR result: "+text;
- const found=ranks.find(r=>new RegExp("(^|\\s)"+r.replace("-","\\-")+"($|\\s)").test(text));
+
+ const found=ranks.find(r=>{
+ const escaped=r.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+ return new RegExp("(^|\\s|\\n)"+escaped+"($|\\s|\\n)").test(text);
+ });
+
  if(found){
  const available=cards.find(c=>c.rank===found&&!c.played);
+
  if(available){
+ if(confirm("OCR detected "+found+". Mark one "+found+" as played?")){
  toggle(available.id);
- document.getElementById("status").textContent="Detected "+found+". Please verify the marked card.";
+ document.getElementById("status").textContent=
+ "One "+found+" marked as played. Please verify the result.";
+ }else{
+ document.getElementById("status").textContent="Card not marked.";
  }
  }else{
- document.getElementById("status").textContent="Could not confidently identify a card. Mark it manually.";
+ document.getElementById("status").textContent=
+ "No remaining "+found+" cards.";
  }
+ }else{
+ document.getElementById("status").textContent=
+ "Could not confidently identify a card. Mark it manually.";
+ }
+
  }catch(e){
  document.getElementById("status").textContent="OCR error: "+e.message;
+ console.error(e);
+ }finally{
+ scanning=false;
+ scanButton.disabled=false;
  }
 }
 
 if("serviceWorker" in navigator){
  window.addEventListener("load",()=>{
- navigator.serviceWorker.register("./sw.js").catch(e=>console.log(e));
+ navigator.serviceWorker.register("./sw.js")
+ .then(()=>console.log("Service worker registered"))
+ .catch(e=>console.error("Service worker error",e));
  });
 }
 
 load();
 render();
+
+document.getElementById("status").textContent=
+ typeof Tesseract==="undefined"
+ ? "Local OCR library not loaded. Check library paths."
+ : "Local OCR library loaded. Start screen sharing to scan.";
 </script>
+
 </body>
 </html>
