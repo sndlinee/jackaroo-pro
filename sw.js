@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "jackaroo-pro-offline-v2";
+const CACHE_NAME = "jackaroo-pro-offline-v3";
 
 const FILES_TO_CACHE = [
   "./",
@@ -12,7 +12,7 @@ const FILES_TO_CACHE = [
   // English OCR data
   "./libs/tessdata/eng.traineddata.gz",
 
-  // Core JavaScript loaders
+  // Tesseract core loaders
   "./libs/tesseract-core/tesseract-core.js",
   "./libs/tesseract-core/tesseract-core-lstm.js",
   "./libs/tesseract-core/tesseract-core-simd.js",
@@ -31,35 +31,36 @@ const FILES_TO_CACHE = [
   "./libs/tesseract-core/tesseract-core-simd-lstm.wasm"
 ];
 
-// Install
+// INSTALL: Cache application files
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      cache.addAll(FILES_TO_CACHE)
-    )
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(FILES_TO_CACHE))
+      .then(() => self.skipWaiting())
   );
-
-  self.skipWaiting();
 });
 
-// Activate
+// ACTIVATE: Remove old Jackaroo caches
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(key => key.startsWith("jackaroo-pro-offline-")
-            && key !== CACHE_NAME)
-          .map(key => caches.delete(key))
+    caches.keys()
+      .then(keys =>
+        Promise.all(
+          keys
+            .filter(key =>
+              key.startsWith("jackaroo-pro-offline-") &&
+              key !== CACHE_NAME
+            )
+            .map(key => caches.delete(key))
+        )
       )
-    )
+      .then(() => self.clients.claim())
   );
-
-  self.clients.claim();
 });
 
-// Offline-first file loading
+// FETCH: Offline-first with network fallback
 self.addEventListener("fetch", event => {
+
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
@@ -67,20 +68,30 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
+    caches.match(event.request)
+      .then(cached => {
 
-      return fetch(event.request).then(response => {
-        if (response.ok) {
-          const copy = response.clone();
+        if (cached) return cached;
 
-          caches.open(CACHE_NAME).then(cache =>
-            cache.put(event.request, copy)
-          );
-        }
+        return fetch(event.request)
+          .then(response => {
 
-        return response;
-      });
-    })
+            if (response.ok) {
+              const copy = response.clone();
+
+              caches.open(CACHE_NAME)
+                .then(cache =>
+                  cache.put(event.request, copy)
+                );
+            }
+
+            return response;
+          });
+
+      })
+      .catch(() =>
+        caches.match("./index.html")
+      )
   );
+
 });
